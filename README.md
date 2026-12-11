@@ -7,7 +7,11 @@ more), fed into a calibrated gradient-boosting classifier — with a
 Streamlit interface showing club crests and predictions for the whole
 remaining 2026/27 season at a glance.
 
-> 🔗 **Live demo:** _add your Streamlit Cloud link here once deployed_
+> 🔗 **[Live demo →](https://ucl-predictor-bpmk6va9bfn8zhgjvwzd9s.streamlit.app/)**
+> Dark/light mode, 5 languages (EN/FR/ES/IT/PT), single-fixture predictor, and
+> every remaining 2026/27 league-phase fixture at a glance.
+
+![App screenshot](screenshot.png)
 
 ## Data
 
@@ -131,7 +135,7 @@ ucl-predictor/
 │   ├── train_model.py         # trains + saves the model and LeagueState
 │   ├── predict.py             # predicts one fixture from the live LeagueState
 │   ├── predict_remaining.py   # batch-predicts every remaining 2026/27 fixture
-│   └── badges.py              # club crest lookup (TheSportsDB, free API)
+│   └── badges.py              # club crest lookup (Wikipedia's public API)
 ├── models/                   # trained model + league state (generated)
 ├── requirements.txt
 └── .streamlit/config.toml
@@ -140,7 +144,7 @@ ucl-predictor/
 ## Setup
 
 ```bash
-git clone https://github.com/<your-username>/ucl-predictor.git
+git clone https://github.com/mooteztoumi/ucl-predictor.git
 cd ucl-predictor
 python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
 pip install -r requirements.txt
@@ -168,10 +172,12 @@ Opens in your browser at `http://localhost:8501`. Two tabs:
 - **🔮 Single fixture** — pick any two teams, see the probability bar chart and each team's current Elo/form.
 - **📅 Remaining 2026/27 season** — one sub-tab per matchday (MD2–MD8), every fixture shown with club crests and Home/Draw/Away probabilities.
 
-Club crests are fetched live from TheSportsDB when the app runs (needs
-internet — this part wasn't testable in the sandbox this was built in, so
-if a badge doesn't load, it silently falls back to a ⚽ icon rather than
-breaking the page).
+Club crests are fetched live from Wikipedia's public API when the app runs
+(needs internet, same as before). An earlier version used TheSportsDB, but
+their free tier turned out to restrict team search to a single demo team
+("Arsenal") — a real platform limitation, not a bug in the query. Wikipedia
+has no such restriction, but if a badge still doesn't resolve for some
+club, it silently falls back to a ⚽ icon rather than breaking the page.
 
 **4. Or get every remaining prediction as a CSV instead of the app:**
 ```bash
@@ -194,17 +200,24 @@ genuinely the fast option here — should take under a minute.
 
 ## Deployment (free)
 
-1. Push to GitHub (train first, or set up a build step — trained
-   `.joblib` files are gitignored by default).
-2. [share.streamlit.io](https://share.streamlit.io) → sign in with GitHub → pick this repo, `app.py` as entry point.
-3. Done — public URL for your CV/LinkedIn.
+Already live: **[ucl-predictor-bpmk6va9bfn8zhgjvwzd9s.streamlit.app](https://ucl-predictor-bpmk6va9bfn8zhgjvwzd9s.streamlit.app/)**
+
+The trained `models/*.joblib` files are committed to this repo on purpose
+(not gitignored) — a Streamlit Cloud deploy clones a fresh copy and needs
+the model to already be there, since there's no training step on the
+server. Push a new commit to `main` and it redeploys automatically within
+a minute or two.
+
+To set this up on your own fork:
+1. [share.streamlit.io](https://share.streamlit.io) → sign in with GitHub → pick the repo, `app.py` as entry point.
+2. Deploy — first build takes a couple of minutes.
 
 ## Known limitations
 
 - 710 matches (568 after the train/test split) is still a modest dataset by ML standards — enough for a real, working demo, not enough to bet on.
 - Draw prediction is weak (recall ~4% in the last run) — a common, hard problem in football modeling, not unique to this setup.
 - A few 2026/27 clubs new to European football's top table (Sabah, etc.) start at default Elo (1500) with no rolling-stat history.
-- Club-badge fetching is untested against the live API — verify it works when you first run the app; it's designed to fail silently to an icon if not.
+- Club-badge fetching (Wikipedia's API, replacing an earlier TheSportsDB attempt whose free tier turned out to be restricted to one demo team) resolves most clubs but not every one — a name/article mismatch falls back to a ⚽ icon rather than breaking the page.
 - The group-stage/league-phase date-window filter (Sept–Jan) is a heuristic, not a guarantee every included row is exactly that stage in every season — spot-check if precision here matters to you.
 
 ## Roadmap / ways to extend this
