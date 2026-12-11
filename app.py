@@ -153,9 +153,41 @@ st.markdown(f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
 .stApp {{ background: {bg}; color: {text}; font-family: Inter, sans-serif; }}
+/* Streamlit's own theme CSS variables - several native widgets (select
+   boxes, inputs, buttons) read colors from these instead of inheriting
+   from .stApp, which is why the dark/light toggle above didn't reach them
+   without this. */
+:root, .stApp {{
+    --primary-color: {blue};
+    --background-color: {bg};
+    --secondary-background-color: {surface2};
+    --text-color: {text};
+}}
 [data-testid="stHeader"] {{ background: transparent; }}
 [data-testid="stSidebar"] {{ background: {surface}; border-right: 1px solid {border}; }}
 [data-testid="stSidebar"] * {{ color: {text}; }}
+/* Widget labels, e.g. "Select home team" / "Select away team" / the
+   language dropdown's own label - these are rendered by Streamlit with
+   their own color, not inherited from .stApp. */
+[data-testid="stWidgetLabel"] p {{ color: {text} !important; }}
+/* The select box itself (closed state): background + border + the
+   currently-selected value's text. */
+div[data-baseweb="select"] > div {{
+    background: {surface2} !important;
+    border-color: {border} !important;
+    color: {text} !important;
+}}
+div[data-baseweb="select"] * {{ color: {text} !important; }}
+/* The dropdown menu that pops open - BaseWeb renders this as a portal, so
+   it needs its own explicit theming or it stays stuck in a plain
+   light/white style no matter what .stApp says (this is the stray "light
+   mode banner" that flashes open). */
+div[data-baseweb="popover"] div[data-baseweb="menu"] {{
+    background: {surface} !important;
+    border: 1px solid {border} !important;
+}}
+li[role="option"] {{ background: {surface} !important; color: {text} !important; }}
+li[role="option"]:hover, li[aria-selected="true"] {{ background: {surface2} !important; }}
 .block-container {{ max-width: 1400px; padding-top: 2rem; padding-bottom: 3rem; }}
 h1,h2,h3,p,span,label {{ font-family: Inter, sans-serif; }}
 h1 {{ letter-spacing: -1.5px; }}
@@ -246,8 +278,14 @@ def probability_card(label, emoji, value):
 with st.sidebar:
     st.markdown("## 🏆 UCL")
     st.caption("MATCH INTELLIGENCE")
+    # key is fixed (not derived from the translated label) on purpose: the
+    # label itself changes text every time the language changes (tr("language")
+    # is "Language"/"Langue"/"Idioma"/...). Without a stable key, Streamlit
+    # treats a relabeled widget as a brand-new one on each rerun and resets
+    # its selection - which is exactly the "has to be selected twice" bug.
     lang_name = st.selectbox(tr("language"), list(LANGS.keys()),
-                             index=list(LANGS.values()).index(st.session_state.lang))
+                             index=list(LANGS.values()).index(st.session_state.lang),
+                             key="lang_selectbox")
     st.session_state.lang = LANGS[lang_name]
 
     mode_label = tr("dark") if dark else tr("light")
