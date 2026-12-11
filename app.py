@@ -311,10 +311,21 @@ with st.sidebar:
     # is "Language"/"Langue"/"Idioma"/...). Without a stable key, Streamlit
     # treats a relabeled widget as a brand-new one on each rerun and resets
     # its selection - which is what caused the "select twice" bug.
-    lang_name = st.radio(tr("language"), list(LANGS.keys()),
-                         index=list(LANGS.values()).index(st.session_state.lang),
-                         key="lang_radio")
-    st.session_state.lang = LANGS[lang_name]
+    #
+    # on_change (rather than reading the return value and assigning after)
+    # matters here specifically: tr("language") - the widget's own label -
+    # is evaluated using st.session_state.lang the instant st.radio() is
+    # called, i.e. BEFORE whatever this click just selected is saved. An
+    # on_change callback runs first, ahead of that line, so by the time the
+    # label is computed it already reflects the new language. Without this,
+    # the label is always one click behind the actual selection (you select
+    # French and it still briefly reads "Idioma", left over from Spanish).
+    def _on_lang_change():
+        st.session_state.lang = LANGS[st.session_state.lang_radio]
+
+    st.radio(tr("language"), list(LANGS.keys()),
+             index=list(LANGS.values()).index(st.session_state.lang),
+             key="lang_radio", on_change=_on_lang_change)
 
     # Label/icon describe the mode you'll SWITCH TO (not the current one):
     # while in dark mode, the button should read "Light mode" with a sun
