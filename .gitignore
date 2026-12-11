@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.DS_Store
+
+# NOTE: models/*.joblib are committed on purpose (not ignored) - a live
+# deployment (Streamlit Community Cloud, etc.) clones a fresh copy of this
+# repo and needs the trained model to be present; there's no "build step"
+# to regenerate them on the server. Still under 4MB total, fine for git.
+# Re-run `python -m src.train_model` locally any time to refresh them.
+
+# generated - regenerate with `python -m src.predict_remaining`
+data/predictions_2026_27.csv
+
+.streamlit/secrets.toml
