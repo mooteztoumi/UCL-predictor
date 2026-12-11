@@ -170,12 +170,22 @@ st.markdown(f"""
    language dropdown's own label - these are rendered by Streamlit with
    their own color, not inherited from .stApp. */
 [data-testid="stWidgetLabel"] p {{ color: {text} !important; }}
-/* The select box itself (closed state): background + border + the
-   currently-selected value's text. */
-div[data-baseweb="select"] > div {{
+/* The select box: background on EVERY nested div, not just the direct
+   child - BaseWeb renders a different, deeper DOM structure once you
+   click into the box to type/search than it does when closed, and a
+   shallow `> div` selector only caught the closed state. That's why team
+   dropdowns looked fine (shown closed) but the language box looked broken
+   (shown mid-click, still showing its unstyled white background with
+   near-white text on top of it - invisible, not just low contrast). */
+div[data-baseweb="select"],
+div[data-baseweb="select"] > div,
+div[data-baseweb="select"] div {{
     background: {surface2} !important;
     border-color: {border} !important;
+}}
+div[data-baseweb="select"] input {{
     color: {text} !important;
+    background: transparent !important;
 }}
 div[data-baseweb="select"] * {{ color: {text} !important; }}
 /* The dropdown menu that pops open - BaseWeb renders this as a portal, so
@@ -188,6 +198,20 @@ div[data-baseweb="popover"] div[data-baseweb="menu"] {{
 }}
 li[role="option"] {{ background: {surface} !important; color: {text} !important; }}
 li[role="option"]:hover, li[aria-selected="true"] {{ background: {surface2} !important; }}
+/* Buttons: the dark/light toggle is a default (non-"primary") button,
+   which wasn't covered before - it inherited Streamlit's default white
+   button chrome with our forced-white text on top, i.e. invisible text on
+   a white button. */
+div.stButton > button {{
+    background: {surface2} !important;
+    color: {text} !important;
+    border: 1px solid {border} !important;
+}}
+div.stButton > button[kind="primary"] {{
+    background: {blue} !important;
+    color: #FFFFFF !important;
+    border: 0;
+}}
 .block-container {{ max-width: 1400px; padding-top: 2rem; padding-bottom: 3rem; }}
 h1,h2,h3,p,span,label {{ font-family: Inter, sans-serif; }}
 h1 {{ letter-spacing: -1.5px; }}
@@ -278,18 +302,27 @@ def probability_card(label, emoji, value):
 with st.sidebar:
     st.markdown("## 🏆 UCL")
     st.caption("MATCH INTELLIGENCE")
+    # A plain radio instead of a selectbox: no searchable/typeable text box
+    # to accidentally click into (the thing that was disliked), and its
+    # DOM is much simpler so it doesn't hit the same BaseWeb
+    # dark-mode-contrast issue as the select dropdown does.
     # key is fixed (not derived from the translated label) on purpose: the
     # label itself changes text every time the language changes (tr("language")
     # is "Language"/"Langue"/"Idioma"/...). Without a stable key, Streamlit
     # treats a relabeled widget as a brand-new one on each rerun and resets
-    # its selection - which is exactly the "has to be selected twice" bug.
-    lang_name = st.selectbox(tr("language"), list(LANGS.keys()),
-                             index=list(LANGS.values()).index(st.session_state.lang),
-                             key="lang_selectbox")
+    # its selection - which is what caused the "select twice" bug.
+    lang_name = st.radio(tr("language"), list(LANGS.keys()),
+                         index=list(LANGS.values()).index(st.session_state.lang),
+                         key="lang_radio")
     st.session_state.lang = LANGS[lang_name]
 
-    mode_label = tr("dark") if dark else tr("light")
-    if st.button(("☀️ " if dark else "🌙 ") + mode_label, use_container_width=True):
+    # Label/icon describe the mode you'll SWITCH TO (not the current one):
+    # while in dark mode, the button should read "Light mode" with a sun
+    # (click this to go light), not "Dark mode" with a sun (confusing -
+    # looked like it was announcing the current mode with the wrong icon).
+    mode_label = tr("light") if dark else tr("dark")
+    icon = "☀️" if dark else "🌙"
+    if st.button(f"{icon} {mode_label}", use_container_width=True):
         st.session_state.dark = not st.session_state.dark
         st.rerun()
 
